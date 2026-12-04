@@ -1,0 +1,602 @@
+
+/* ==========================================
+   1. GLOBAL STYLES
+========================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f4f7fb;
+    color: #172033;
+    line-height: 1.6;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button,
+input {
+    font-family: inherit;
+}
+
+
+/* ==========================================
+   2. NAVIGATION BAR
+========================================== */
+
+.navbar {
+    width: 100%;
+    min-height: 75px;
+    padding: 15px 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 800;
+    color: #087f5b;
+}
+
+.logo span {
+    color: #2563eb;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.nav-links a {
+    font-size: 15px;
+    font-weight: 600;
+    color: #475569;
+    transition: 0.3s;
+}
+
+.nav-links a:hover {
+    color: #087f5b;
+}
+
+
+/* ==========================================
+   3. HERO SECTION
+========================================== */
+
+.hero {
+    min-height: 510px;
+    padding: 100px 8%;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(
+        120deg,
+        #e7f3ff,
+        #e8fbf5
+    );
+}
+
+.hero-content {
+    max-width: 750px;
+}
+
+.tag {
+    display: inline-block;
+    background: #d1fae5;
+    color: #047857;
+    padding: 8px 16px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 22px;
+}
+
+.hero h1 {
+    font-size: 48px;
+    line-height: 1.2;
+    margin-bottom: 22px;
+    color: #172033;
+}
+
+.hero h1 span {
+    color: #087f5b;
+}
+
+.hero-content > p:not(.tag) {
+    font-size: 17px;
+    color: #64748b;
+    margin-bottom: 30px;
+    max-width: 600px;
+}
+
+.primary-btn {
+    display: inline-block;
+    padding: 14px 28px;
+    background: #087f5b;
+    color: white;
+    font-weight: 700;
+    border-radius: 8px;
+    transition: 0.3s;
+}
+
+.primary-btn:hover {
+    background: #065f46;
+    transform: translateY(-2px);
+}
+
+
+/* ==========================================
+   4. MEDICINE SEARCH SECTION
+========================================== */
+
+.search-section {
+    padding: 85px 6%;
+    text-align: center;
+    background: #ffffff;
+}
+
+.search-section h2 {
+    font-size: 34px;
+    color: #172033;
+    margin-bottom: 12px;
+}
+
+.search-section > p {
+    color: #64748b;
+    margin-bottom: 30px;
+}
+
+.search-box {
+    display: flex;
+    max-width: 650px;
+    margin: 0 auto;
+    gap: 10px;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 16px 20px;
+    border: 1px solid #dbe3ed;
+    border-radius: 9px;
+    outline: none;
+    font-size: 15px;
+    background: #f8fafc;
+}
+
+.search-box input:focus {
+    border-color: #087f5b;
+    box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.1);
+}
+
+.search-box button {
+    padding: 15px 28px;
+    border: none;
+    border-radius: 9px;
+    background: #087f5b;
+    color: white;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.search-box button:hover {
+    background: #065f46;
+}
+
+.search-box button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.search-section > small {
+    display: block;
+    margin-top: 22px;
+    color: #94a3b8;
+}
+
+
+/* ==========================================
+   5. MEDICINE SEARCH RESULTS
+========================================== */
+
+#searchMessage {
+    margin: 22px 0;
+    color: #087f5b;
+    font-weight: 600;
+}
+
+.medicine-results {
+    max-width: 1000px;
+    margin: 25px auto;
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(230px, 1fr)
+    );
+    gap: 22px;
+    text-align: left;
+}
+
+.medicine-card {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid #e5eaf0;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.05);
+    transition: 0.3s;
+}
+
+.medicine-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.medicine-card h3 {
+    color: #087f5b;
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.medicine-card p {
+    color: #526071;
+    margin-bottom: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.medicine-card small {
+    display: inline-block;
+    margin-top: 8px;
+    color: #b7791f;
+    background: #fff8e6;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+
+/* ==========================================
+   6. FEATURES SECTION
+========================================== */
+
+.features {
+    padding: 80px 6%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+    background: #f4f7fb;
+}
+
+.feature {
+    background: white;
+    padding: 35px 28px;
+    border-radius: 14px;
+    text-align: center;
+    border: 1px solid #e5eaf0;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.04);
+    transition: 0.3s;
+}
+
+.feature:hover {
+    transform: translateY(-5px);
+}
+
+.feature h3 {
+    font-size: 20px;
+    color: #087f5b;
+    margin-bottom: 12px;
+}
+
+.feature p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+
+/* ==========================================
+   7. FOOTER
+========================================== */
+
+footer {
+    background: #172033;
+    color: #ffffff;
+    padding: 30px 6%;
+    text-align: center;
+}
+
+footer p {
+    font-size: 13px;
+    margin: 6px 0;
+    color: #cbd5e1;
+}
+
+
+/* ==========================================
+   8. AUTHENTICATION SECTION
+========================================== */
+
+.auth-section {
+    min-height: 85vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px 20px;
+    background: linear-gradient(
+        120deg,
+        #e7f3ff,
+        #e8fbf5
+    );
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 450px;
+    background: #ffffff;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
+}
+
+.auth-card h1 {
+    font-size: 28px;
+    color: #172033;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.auth-card > p {
+    color: #64748b;
+    text-align: center;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.auth-card form {
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-card label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 7px;
+    margin-top: 13px;
+}
+
+.auth-card input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #dbe3ed;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: #f8fafc;
+}
+
+.auth-card input:focus {
+    border-color: #087f5b;
+    box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.1);
+}
+
+.auth-btn {
+    margin-top: 25px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #087f5b;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.auth-btn:hover {
+    background: #065f46;
+}
+
+.auth-bottom {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.auth-bottom a {
+    color: #087f5b;
+    font-weight: 700;
+}
+
+
+/* ==========================================
+   9. FLASH MESSAGES
+========================================== */
+
+.message {
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin: 12px 0;
+    font-size: 14px;
+    text-align: center;
+}
+
+.message.success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.message.error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+
+/* ==========================================
+   10. DASHBOARD
+========================================== */
+
+.dashboard-section {
+    padding: 60px 6%;
+    min-height: 80vh;
+}
+
+.dashboard-header {
+    margin-bottom: 35px;
+}
+
+.dashboard-header h1 {
+    font-size: 32px;
+    color: #172033;
+}
+
+.dashboard-header p {
+    color: #64748b;
+    margin-top: 8px;
+}
+
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.dashboard-card {
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 14px;
+    border: 1px solid #e5eaf0;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.04);
+}
+
+.dashboard-card h3 {
+    color: #087f5b;
+    margin-bottom: 12px;
+}
+
+.dashboard-card p {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.dashboard-btn {
+    display: inline-block;
+    margin-top: 18px;
+    padding: 10px 20px;
+    border-radius: 7px;
+    background: #087f5b;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.dashboard-btn:hover {
+    background: #065f46;
+}
+
+
+/* ==========================================
+   11. RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 900px) {
+
+    .hero h1 {
+        font-size: 40px;
+    }
+
+    .features {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dashboard-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 650px) {
+
+    .navbar {
+        flex-direction: column;
+        gap: 14px;
+        padding: 15px 4%;
+    }
+
+    .nav-links {
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .nav-links a {
+        font-size: 13px;
+    }
+
+    .hero {
+        min-height: 420px;
+        padding: 70px 6%;
+    }
+
+    .hero h1 {
+        font-size: 33px;
+    }
+
+    .hero-content > p:not(.tag) {
+        font-size: 15px;
+    }
+
+    .search-section {
+        padding: 60px 5%;
+    }
+
+    .search-section h2 {
+        font-size: 27px;
+    }
+
+    .search-box {
+        flex-direction: column;
+    }
+
+    .search-box button {
+        width: 100%;
+    }
+
+    .features {
+        grid-template-columns: 1fr;
+        padding: 55px 6%;
+    }
+
+    .dashboard-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-card {
+        padding: 28px 22px;
+    }
+
+}
+
+

@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Inventory | MediTrack AI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        .inventory-container {
+            max-width: 1150px;
+            margin: 35px auto;
+            padding: 25px;
+        }
+
+        .inventory-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+
+        .inventory-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .inventory-form input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            box-sizing: border-box;
+        }
+
+        .inventory-form button,
+        .edit-button,
+        .delete-button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 14px;
+        }
+
+        .inventory-form button {
+            background: #2563eb;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        .available {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .low-stock {
+            color: #d97706;
+            font-weight: bold;
+        }
+
+        .out-stock {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        .edit-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .delete-button {
+            background: #dc2626;
+            color: white;
+        }
+
+        .demo-warning {
+            background: #fff7ed;
+            color: #9a3412;
+            padding: 13px;
+            border-radius: 7px;
+            margin-bottom: 20px;
+        }
+
+        .flash-message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="inventory-container">
+
+        <h1>Pharmacy Inventory Management</h1>
+        <p>Manage medicine availability and pharmacy stock.</p>
+
+        <div class="demo-warning">
+            <strong>Demo Notice:</strong>
+            All medicines, pharmacies, quantities and prices shown here are sample data.
+            They do not represent verified real-world inventory.
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="inventory-card">
+            <h2>Add or Update Medicine Stock</h2>
+
+            <form method="POST" action="/pharmacy" class="inventory-form">
+
+                <input
+                    type="text"
+                    name="medicine_name"
+                    placeholder="Medicine Name"
+                    required
+                >
+
+                <input
+                    type="number"
+                    name="quantity"
+                    placeholder="Quantity"
+                    min="0"
+                    required
+                >
+
+                <input
+                    type="number"
+                    name="price"
+                    placeholder="Price in ₹"
+                    min="0"
+                    step="0.01"
+                    required
+                >
+
+                <input
+                    type="text"
+                    name="pharmacy_name"
+                    placeholder="Pharmacy Name"
+                    required
+                >
+
+                <button type="submit">Add / Update Stock</button>
+
+            </form>
+        </div>
+
+        <div class="inventory-card">
+            <h2>Medicine Inventory</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Pharmacy</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in inventory %}
+                        <tr>
+                            <td>{{ item.medicine.name }}</td>
+                            <td>{{ item.pharmacy.name }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td>₹{{ "%.2f"|format(item.price) }}</td>
+
+                            <td>
+                                {% if item.quantity == 0 %}
+                                    <span class="out-stock">Out of Stock</span>
+                                {% elif item.quantity < 10 %}
+                                    <span class="low-stock">Low Stock</span>
+                                {% else %}
+                                    <span class="available">Available</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <a
+                                    href="/pharmacy/edit/{{ item.id }}"
+                                    class="edit-button"
+                                >
+                                    Edit
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="/pharmacy/delete/{{ item.id }}"
+                                    style="display:inline;"
+                                    onsubmit="return confirm('Are you sure you want to delete this inventory record?');"
+                                >
+                                    <button type="submit" class="delete-button">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="6">No inventory records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <p>
+            <a href="/">Home</a> |
+            <a href="/dashboard">Dashboard</a> |
+            <a href="/logout">Logout</a>
+        </p>
+
+    </div>
+
+</body>
+</html>

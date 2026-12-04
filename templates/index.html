@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack AI - Smart Medicine & Pharmacy Finder</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+        body { color: #172033; }
+        .page-section { width: 90%; max-width: 1250px; margin: 35px auto; padding: 28px; background: #fff; border-radius: 14px; box-shadow: 0 3px 12px #0000000b; }
+        .page-section h2 { color: #087f8c; margin-bottom: 10px; }
+        .section-intro { color: #64748b; margin-bottom: 20px; line-height: 1.6; }
+        .section-nav { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; padding:14px 5%; background:#eaf5f6; }
+        .section-nav a { color:#087f8c; font-weight:bold; text-decoration:none; padding:8px 12px; }
+        .flash-message { width:90%; max-width:1200px; margin:12px auto; padding:12px 16px; border-radius:8px; background:#e8f7ed; color:#166534; }
+        .flash-message.error { background:#fee2e2; color:#991b1b; }
+        .demo-notice,.notice { background:#fff4d6; color:#755400; padding:14px; border-radius:8px; margin:16px 0; font-size:14px; line-height:1.6; }
+        .search-section { padding:30px 0; text-align:center; }
+        .search-box { display:flex; gap:10px; max-width:650px; margin:22px auto; }
+        .search-box input,.filter-grid input,.filter-grid select,.sort-control select,.distance-control select,.inventory-form input { min-width:0; width:100%; padding:12px; border:1px solid #d8e0ea; border-radius:7px; font-size:14px; background:white; }
+        .search-box input { flex:1; }
+        .search-box button,.availability-button,.filter-actions button,.inventory-form button { padding:12px 18px; border:0; border-radius:7px; background:#087f8c; color:white; cursor:pointer; font-weight:bold; }
+        .search-box button:disabled { opacity:.6; cursor:not-allowed; }
+        .medicine-card,.pharmacy-card { background:white; padding:18px; margin:14px 0; border:1px solid #e2e8f0; border-radius:10px; text-align:left; }
+        .medicine-card h3,.pharmacy-card h3 { color:#087f8c; margin-bottom:8px; }
+        .availability-section { margin:25px auto; padding:20px; background:#f8fafc; border-radius:12px; text-align:left; }
+        #pharmacyMap,#finderMap { width:100%; height:350px; margin-top:16px; border-radius:10px; z-index:1; }
+        .search-message { margin:12px; }
+        .stats-grid,.chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; margin:20px 0; }
+        .stat-card,.chart-card { background:#f8fafc; border:1px solid #e7edf3; border-radius:10px; padding:20px; }
+        .stat-card h3 { font-size:14px; color:#64748b; margin-bottom:8px; }
+        .stat-card strong { font-size:28px; color:#087f8c; }
+        .chart-card h3 { margin-bottom:14px; font-size:16px; }
+        .chart-wrap { position:relative; height:260px; }
+        .table-wrapper { overflow-x:auto; margin-top:18px; }
+        table { width:100%; border-collapse:collapse; min-width:850px; }
+        th,td { padding:12px 10px; border-bottom:1px solid #e8edf3; text-align:left; font-size:13px; }
+        th { background:#edf6f7; color:#087f8c; }
+        .status { display:inline-block; padding:5px 9px; border-radius:20px; font-size:12px; font-weight:bold; }
+        .available { background:#dcfce7; color:#15803d; }
+        .unavailable { background:#fee2e2; color:#b91c1c; }
+        .details-link,.reset-link { color:#087f8c; font-weight:bold; text-decoration:none; }
+        .filter-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+        .filter-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px; }
+        .sort-panel { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:14px; }
+        .sort-control { width:260px; }
+        .distance-control { max-width:400px; margin-top:18px; }
+        .inventory-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; align-items:end; margin:18px 0; }
+        .inventory-form label { display:block; font-size:13px; font-weight:bold; margin-bottom:6px; }
+        .small-button { padding:7px 10px; border:0; border-radius:6px; background:#087f8c; color:#fff; cursor:pointer; text-decoration:none; font-size:12px; }
+        .delete-button { background:#b91c1c; }
+        .inline-form { display:inline; }
+        .recent-list { padding-left:20px; line-height:1.9; }
+        .muted { color:#64748b; }
+        .empty { text-align:center; padding:22px; color:#64748b; }
+        @media(max-width:600px) {
+            .page-section { width:94%; padding:18px; }
+            .search-box { flex-direction:column; }
+            .search-box button { width:100%; }
+            .sort-control { width:100%; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="logo">💊 MediTrack AI</div>
+    <div class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#medicine-search">Medicine Search</a>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#inventory">Inventory</a>
+        <a href="#pharmacy-finder">Pharmacy Finder</a>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('logout') }}">Logout</a>
+        {% else %}
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div class="section-nav">
+    <a href="#medicine-search">Search Medicines</a>
+    <a href="#dashboard">Analytics</a>
+    <a href="#inventory">Manage Inventory</a>
+    <a href="#pharmacy-finder">Find Pharmacies</a>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+        <div class="flash-message {{ 'error' if category == 'error' else '' }}">{{ message }}</div>
+    {% endfor %}
+{% endwith %}
+
+<header class="hero" id="home">
+    <div class="hero-content">
+        <h1>Find Medicines and Nearby Pharmacies</h1>
+        <p>Search the sample medicine database, explore illustrative pharmacy stock, manage demo inventory and view pharmacy locations.</p>
+        <a href="#medicine-search" class="hero-button">Explore MediTrack AI</a>
+    </div>
+</header>
+
+<!-- MEDICINE SEARCH -->
+<section class="page-section" id="medicine-search">
+    <div class="search-section">
+        <h2>Medicine Search</h2>
+        <p class="section-intro">Enter a medicine name to search the MediTrack AI demo database.</p>
+
+        <div class="search-box">
+            <input type="text" id="medicineInput" placeholder="Example: Paracetamol">
+            <button id="searchButton" type="button">Search</button>
+        </div>
+
+        <p id="searchMessage" class="search-message"></p>
+        <div id="medicineResults"></div>
+    </div>
+
+    <div id="availabilitySection" class="availability-section" hidden>
+        <h2>Pharmacy Availability</h2>
+        <div class="demo-notice">
+            Pharmacy names, stock quantities, prices and coordinates are fictional demo records. They are not verified real pharmacy inventory. Confirm availability directly with a pharmacist.
+        </div>
+        <h3 id="selectedMedicine"></h3>
+        <div id="pharmacyResults"></div>
+        <h3>Illustrative Pharmacy Map</h3>
+        <p class="muted">Markers show sample coordinates only, not verified pharmacy locations.</p>
+        <div id="pharmacyMap"></div>
+    </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="page-section" id="dashboard">
+    <h2>Dashboard & Analytics</h2>
+
+    {% if current_user.is_authenticated %}
+        <p class="section-intro">Welcome, {{ current_user.name }}. Here is an overview of the demo database and your recent medicine searches.</p>
+    {% else %}
+        <p class="section-intro">Overview of the sample medicines, pharmacies and inventory. <a href="{{ url_for('login') }}">Log in</a> to view personal search history.</p>
+    {% endif %}
+
+    <div class="demo-notice">
+        Dashboard figures are calculated from the project's sample/demo database. They do not represent verified live pharmacy data.
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Medicines</h3>
+            <strong>{{ total_medicines }}</strong>
+        </div>
+        <div class="stat-card">
+            <h3>Total Pharmacies</h3>
+            <strong>{{ total_pharmacies }}</strong>
+        </div>
+        <div class="stat-card">
+            <h3>Stock Records</h3>
+            <strong>{{ total_stock_records }}</strong>
+        </div>
+    </div>
+
+    <div class="chart-grid">
+        <div class="chart-card">
+            <h3>Medicine-wise Demo Stock</h3>
+            <div class="chart-wrap"><canvas id="medicineChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+            <h3>Pharmacy-wise Demo Stock</h3>
+            <div class="chart-wrap"><canvas id="pharmacyChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+            <h3>Searches in the Last 7 Days</h3>
+            <div class="chart-wrap"><canvas id="searchChart"></canvas></div>
+        </div>
+    </div>
+
+    <h3 style="margin:22px 0 10px;">Recent Search History</h3>
+
+    {% if current_user.is_authenticated %}
+        {% if recent_searches %}
+            <ol class="recent-list">
+                {% for item in recent_searches %}
+                    <li>
+                        {{ item.search_text }}
+                        <span class="muted">— {{ item.searched_at.strftime("%d %b %Y, %I:%M %p") }}</span>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="muted">No searches recorded yet. Search for a medicine above while logged in.</p>
+        {% endif %}
+    {% else %}
+        <p class="muted">Log in and search for medicines to build your personal search history.</p>
+    {% endif %}
+</section>
+
+<!-- INVENTORY MANAGEMENT -->
+<section class="page-section" id="inventory">
+    <h2>Inventory Management</h2>
+    <p class="section-intro">Add demo medicine stock, update existing records, edit quantities/prices or delete records.</p>
+
+    <div class="demo-notice">
+        This is a project demonstration. Do not enter private customer information or treat these sample entries as real pharmacy inventory.
+    </div>
+
+    {% if current_user.is_authenticated %}
+        <h3>Add / Update Inventory</h3>
+
+        <form class="inventory-form" method="POST" action="{{ url_for('pharmacy_management') }}">
+            <div>
+                <label for="medicine_name">Medicine Name</label>
+                <input id="medicine_name" name="medicine_name" type="text" maxlength="150" placeholder="Example: Paracetamol" required>
+            </div>
+
+            <div>
+                <label for="pharmacy_name">Pharmacy Name</label>
+                <input id="pharmacy_name" name="pharmacy_name" type="text" maxlength="150" placeholder="Example: Demo Pharmacy" required>
+            </div>
+
+            <div>
+                <label for="quantity">Quantity</label>
+                <input id="quantity" name="quantity" type="number" min="0" step="1" required>
+            </div>
+
+            <div>
+                <label for="price">Price (₹)</label>
+                <input id="price" name="price" type="number" min="0" step="0.01" required>
+            </div>
+
+            <div>
+                <button type="submit">Save Inventory</button>
+            </div>
+        </form>
+    {% else %}
+        <p>Please <a href="{{ url_for('login') }}">log in</a> to add, edit or delete inventory records.</p>
+    {% endif %}
+
+    <h3 style="margin-top:24px;">Current Demo Inventory</h3>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Pharmacy</th>
+                    <th>City</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    {% if current_user.is_authenticated %}
+                        <th>Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in inventory %}
+                    <tr>
+                        <td>{{ item.medicine.name }}</td>
+                        <td>{{ item.pharmacy.name }}</td>
+                        <td>{{ item.pharmacy.city or 'Not specified' }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>₹{{ "%.2f"|format(item.price) }}</td>
+
+                        <td>
+                            {% if item.quantity > 0 %}
+                                <span class="status available">Available</span>
+                            {% else %}
+                                <span class="status unavailable">Out of Stock</span>
+                            {% endif %}
+                        </td>
+
+                        {% if current_user.is_authenticated %}
+                            <td>
+                                <a class="small-button" href="{{ url_for('edit_inventory', stock_id=item.id) }}">Edit</a>
+
+                                <form class="inline-form" method="POST" action="{{ url_for('delete_inventory', stock_id=item.id) }}" onsubmit="return confirm('Delete this inventory record?');">
+                                    <button class="small-button delete-button" type="submit">Delete</button>
+                                </form>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td class="empty" colspan="{{ 7 if current_user.is_authenticated else 6 }}">
+                            No inventory records found.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- PHARMACY FINDER -->
+<section class="page-section" id="pharmacy-finder">
+    <h2>Pharmacy Finder</h2>
+    <p class="section-intro">
+        Filter pharmacy demo records by name, city, medicine and category. View the map, calculate illustrative distances and sort results.
+    </p>
+
+    <h3>Search Filters</h3>
+
+    <form method="GET" action="{{ url_for('home') }}">
+        <div class="filter-grid">
+            <input type="text" name="pharmacy" placeholder="Pharmacy name" value="{{ pharmacy_query or '' }}">
+
+            <select name="city">
+                <option value="">All Cities</option>
+                {% for city in cities %}
+                    <option value="{{ city }}" {% if city_query == city %}selected{% endif %}>{{ city }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="medicine">
+                <option value="">All Medicines</option>
+                {% for medicine in medicines %}
+                    <option value="{{ medicine.name }}" {% if medicine_query == medicine.name %}selected{% endif %}>{{ medicine.name }}</option>
+                {% endfor %}
+            </select>
+
+            <select name="category">
+                <option value="">All Categories</option>
+                {% for category in categories %}
+                    <option value="{{ category }}" {% if category_query == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit">Search Pharmacies</button>
+            <a class="reset-link" href="{{ url_for('home', _anchor='pharmacy-finder') }}">Reset</a>
+        </div>
+    </form>
+
+    <h3 style="margin-top:24px;">Pharmacy Locations Map</h3>
+    <div id="finderMap"></div>
+
+    <div class="distance-control">
+        <label for="referenceLocation"><strong>Calculate distance from:</strong></label>
+
+        <select id="referenceLocation" style="margin-top:8px;">
+            <option value="13.0827,80.2707">Chennai Centre</option>
+            <option value="13.0850,80.2101">Anna Nagar</option>
+            <option value="13.0418,80.2341">T Nagar</option>
+            <option value="12.9750,80.2210">Velachery</option>
+        </select>
+
+        <p class="muted" style="font-size:13px;margin-top:7px;">
+            Distances are estimated straight-line distances, not road distances.
+        </p>
+    </div>
+
+    <div class="sort-panel" style="margin-top:28px;">
+        <div>
+            <h3>Pharmacy Results</h3>
+            <p class="muted">Sort the results using your preferred option.</p>
+        </div>
+
+        <div class="sort-control">
+            <label for="sortOptions">Sort results:</label>
+            <select id="sortOptions" style="margin-top:8px;">
+                <option value="default">Default Order</option>
+                <option value="price">Lowest Medicine Price</option>
+                <option value="quantity">Highest Available Quantity</option>
+                <option value="distance">Nearest Pharmacy</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="pharmacyTable">
+            <thead>
+                <tr>
+                    <th>Pharmacy</th>
+                    <th>City</th>
+                    <th>Medicine</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Distance</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+
+            <tbody id="pharmacyTableBody">
+                {% for item in finder_inventory %}
+                    <tr class="pharmacy-row" data-price="{{ item.price }}" data-quantity="{{ item.quantity }}">
+                        <td>{{ item.pharmacy.name }}</td>
+                        <td>{{ item.pharmacy.city }}</td>
+                        <td>{{ item.medicine.name }}</td>
+                        <td>{{ item.medicine.category or 'Not specified' }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>₹{{ "%.2f"|format(item.price) }}</td>
+
+                        <td>
+                            {% if item.quantity > 0 %}
+                                <span class="status available">Available</span>
+                            {% else %}
+                                <span class="status unavailable">Out of Stock</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="distance-cell"
+                            data-lat="{{ item.pharmacy.latitude if item.pharmacy.latitude is not none else '' }}"
+                            data-lon="{{ item.pharmacy.longitude if item.pharmacy.longitude is not none else '' }}">
+                            <span class="distance-value">Calculating...</span>
+                        </td>
+
+                        <td>
+                            <a class="details-link" href="{{ url_for('pharmacy_details', pharmacy_id=item.pharmacy.id) }}">View Details</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="9" class="empty">No pharmacy results found. Try different filters.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="notice">
+        <strong>Demo information:</strong> Pharmacy details, medicine quantities, prices and coordinates shown here are fictional sample data. They are not verified live inventory or actual pharmacy locations. Confirm availability and prices directly with the pharmacy.
+    </div>
+</section>
+
+<footer class="footer">
+    <p>© 2026 MediTrack AI. Educational demo project.</p>
+    <p>Demo information is not verified real-world inventory. Always confirm availability with a pharmacist.</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+/* MEDICINE SEARCH */
+
+const medicineInput = document.getElementById("medicineInput");
+const searchButton = document.getElementById("searchButton");
+const medicineResults = document.getElementById("medicineResults");
+const searchMessage = document.getElementById("searchMessage");
+const availabilitySection = document.getElementById("availabilitySection");
+const pharmacyResults = document.getElementById("pharmacyResults");
+const selectedMedicine = document.getElementById("selectedMedicine");
+
+let pharmacyMap = null;
+
+async function searchMedicines() {
+    const query = medicineInput.value.trim();
+
+    medicineResults.replaceChildren();
+    availabilitySection.hidden = true;
+
+    if (!query) {
+        searchMessage.textContent = "Please enter a medicine name.";
+        return;
+    }
+
+    searchMessage.textContent = "Searching medicines...";
+    searchButton.disabled = true;
+
+    try {
+        const response = await fetch(`/api/medicines?q=${encodeURIComponent(query)}`);
+
+        if (!response.ok) {
+            throw new Error("Medicine search failed.");
+        }
+
+        const data = await response.json();
+
+        if (!data.medicines || data.medicines.length === 0) {
+            searchMessage.textContent = "No medicines found. Try another name.";
+            return;
+        }
+
+        searchMessage.textContent = data.count + " medicine(s) found.";
+
+        data.medicines.forEach(function(medicine) {
+            const card = document.createElement("div");
+            card.className = "medicine-card";
+
+            const name = document.createElement("h3");
+            name.textContent = medicine.name;
+
+            const category = document.createElement("p");
+            category.textContent = "Category: " + (medicine.category || "Not specified");
+
+            const description = document.createElement("p");
+            description.textContent = medicine.description || "No description available.";
+
+            const demo = document.createElement("p");
+            demo.textContent = "Demo medicine record";
+
+            const button = document.createElement("button");
+            button.className = "availability-button";
+            button.textContent = "Check Availability";
+            button.addEventListener("click", () => loadPharmacyAvailability(medicine));
+
+            card.append(name, category, description, demo, button);
+            medicineResults.appendChild(card);
+        });
+
+    } catch (error) {
+        searchMessage.textContent = "Unable to search medicines. Please try again.";
+    } finally {
+        searchButton.disabled = false;
+    }
+}
+
+
+async function loadPharmacyAvailability(medicine) {
+    availabilitySection.hidden = false;
+    selectedMedicine.textContent = "Medicine: " + medicine.name;
+    pharmacyResults.textContent = "Loading pharmacy information...";
+
+    availabilitySection.scrollIntoView({behavior:"smooth"});
+
+    try {
+        const response = await fetch(
+            `/api/availability?medicine_id=${encodeURIComponent(medicine.id)}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Pharmacy request failed.");
+        }
+
+        const data = await response.json();
+        pharmacyResults.replaceChildren();
+
+        if (
+            data.status !== "success" ||
+            !data.pharmacies ||
+            data.pharmacies.length === 0
+        ) {
+            pharmacyResults.textContent = "No demo pharmacy records found.";
+
+            if (pharmacyMap) {
+                pharmacyMap.remove();
+                pharmacyMap = null;
+            }
+
+            return;
+        }
+
+        data.pharmacies.forEach(function(pharmacy) {
+            const card = document.createElement("div");
+            card.className = "pharmacy-card";
+
+            const name = document.createElement("h3");
+            name.textContent = pharmacy.pharmacy_name;
+
+            const address = document.createElement("p");
+            address.textContent =
+                "Address: " + (pharmacy.address || "") + ", " + (pharmacy.city || "");
+
+            const quantity = document.createElement("p");
+            quantity.textContent = "Demo stock quantity: " + pharmacy.quantity;
+
+            const price = document.createElement("p");
+            price.textContent = "Demo price: ₹" + Number(pharmacy.price).toFixed(2);
+
+            const status = document.createElement("p");
+            status.textContent = pharmacy.available
+                ? "Demo availability: Available"
+                : "Demo availability: Not available";
+
+            card.append(name, address, quantity, price, status);
+            pharmacyResults.appendChild(card);
+        });
+
+        displayPharmaciesOnMap(data.pharmacies);
+
+    } catch (error) {
+        pharmacyResults.textContent = "Unable to load pharmacy information.";
+    }
+}
+
+
+function displayPharmaciesOnMap(pharmacies) {
+    const valid = pharmacies.filter(function(p) {
+        return Number.isFinite(Number(p.latitude)) &&
+               Number.isFinite(Number(p.longitude));
+    });
+
+    if (pharmacyMap) {
+        pharmacyMap.remove();
+        pharmacyMap = null;
+    }
+
+    if (!valid.length) {
+        pharmacyResults.appendChild(
+            document.createTextNode(" No map coordinates available for these demo records.")
+        );
+        return;
+    }
+
+    pharmacyMap = L.map("pharmacyMap").setView([13.0827, 80.2707], 12);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(pharmacyMap);
+
+    const markers = [];
+
+    valid.forEach(function(p) {
+        const marker = L.marker([
+            Number(p.latitude),
+            Number(p.longitude)
+        ]).addTo(pharmacyMap);
+
+        const popup = document.createElement("div");
+
+        const title = document.createElement("strong");
+        title.textContent = p.pharmacy_name;
+
+        const address = document.createElement("p");
+        address.textContent = p.address || "";
+
+        const qty = document.createElement("p");
+        qty.textContent = "Demo stock: " + p.quantity;
+
+        popup.append(title, address, qty);
+        marker.bindPopup(popup);
+
+        markers.push(marker);
+    });
+
+    if (markers.length > 1) {
+        pharmacyMap.fitBounds(
+            L.featureGroup(markers).getBounds(),
+            {padding:[30,30]}
+        );
+    } else {
+        pharmacyMap.setView([
+            Number(valid[0].latitude),
+            Number(valid[0].longitude)
+        ], 14);
+    }
+
+    setTimeout(() => pharmacyMap.invalidateSize(), 250);
+}
+
+
+searchButton.addEventListener("click", searchMedicines);
+
+medicineInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        searchMedicines();
+    }
+});
+
+
+/* DASHBOARD CHARTS */
+
+const medicineLabels = {{ medicine_labels|tojson }};
+const medicineQuantities = {{ medicine_quantities|tojson }};
+const pharmacyLabels = {{ pharmacy_labels|tojson }};
+const pharmacyQuantities = {{ pharmacy_quantities|tojson }};
+const searchLabels = {{ search_labels|tojson }};
+const searchCounts = {{ search_counts|tojson }};
+
+if (window.Chart) {
+    new Chart(document.getElementById("medicineChart"), {
+        type: "doughnut",
+        data: {
+            labels: medicineLabels,
+            datasets: [{data: medicineQuantities}]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    new Chart(document.getElementById("pharmacyChart"), {
+        type: "bar",
+        data: {
+            labels: pharmacyLabels,
+            datasets: [{
+                label: "Demo stock quantity",
+                data: pharmacyQuantities
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {beginAtZero: true}
+            }
+        }
+    });
+
+    new Chart(document.getElementById("searchChart"), {
+        type: "line",
+        data: {
+            labels: searchLabels,
+            datasets: [{
+                label: "Searches",
+                data: searchCounts,
+                tension: 0.3,
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {precision: 0}
+                }
+            }
+        }
+    });
+}
+
+
+/* PHARMACY FINDER MAP, DISTANCE AND SORTING */
+
+const finderRows = Array.from(document.querySelectorAll(".pharmacy-row"));
+const referenceLocation = document.getElementById("referenceLocation");
+const sortOptions = document.getElementById("sortOptions");
+const tableBody = document.getElementById("pharmacyTableBody");
+
+const finderMap = L.map("finderMap").setView([13.0827, 80.2707], 11);
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors"
+}).addTo(finderMap);
+
+let finderMarkers = [];
+
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+    const earthRadius = 6371;
+
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) *
+        Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) ** 2;
+
+    return earthRadius * 2 *
+        Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+
+function rowDistance(row) {
+    const cell = row.querySelector(".distance-cell");
+
+    const lat = parseFloat(cell.dataset.lat);
+    const lon = parseFloat(cell.dataset.lon);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        return Infinity;
+    }
+
+    const [refLat, refLon] = referenceLocation.value.split(",").map(Number);
+
+    return calculateDistance(refLat, refLon, lat, lon);
+}
+
+
+function updateFinderMap() {
+    finderMarkers.forEach(marker => finderMap.removeLayer(marker));
+    finderMarkers = [];
+
+    const seen = new Set();
+
+    finderRows.forEach(row => {
+        const cell = row.querySelector(".distance-cell");
+
+        const lat = parseFloat(cell.dataset.lat);
+        const lon = parseFloat(cell.dataset.lon);
+
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+            return;
+        }
+
+        const pharmacyName = row.cells[0].textContent.trim();
+
+        if (seen.has(pharmacyName)) {
+            return;
+        }
+
+        seen.add(pharmacyName);
+
+        const marker = L.marker([lat, lon]).addTo(finderMap);
+
+        const popup = document.createElement("div");
+
+        const strong = document.createElement("strong");
+        strong.textContent = pharmacyName;
+
+        const city = document.createElement("p");
+        city.textContent = row.cells[1].textContent.trim();
+
+        popup.append(strong, city);
+        marker.bindPopup(popup);
+
+        finderMarkers.push(marker);
+    });
+
+    if (finderMarkers.length > 1) {
+        finderMap.fitBounds(
+            L.featureGroup(finderMarkers).getBounds(),
+            {padding:[25,25]}
+        );
+    } else if (finderMarkers.length === 1) {
+        finderMap.setView(finderMarkers[0].getLatLng(), 14);
+    }
+
+    setTimeout(() => finderMap.invalidateSize(), 250);
+}
+
+
+function sortFinderRows() {
+    const mode = sortOptions.value;
+    const sorted = [...finderRows];
+
+    if (mode === "price") {
+        sorted.sort((a, b) =>
+            Number(a.dataset.price) - Number(b.dataset.price)
+        );
+    } else if (mode === "quantity") {
+        sorted.sort((a, b) =>
+            Number(b.dataset.quantity) - Number(a.dataset.quantity)
+        );
+    } else if (mode === "distance") {
+        sorted.sort((a, b) => rowDistance(a) - rowDistance(b));
+    }
+
+    sorted.forEach(row => tableBody.appendChild(row));
+}
+
+
+function updateFinderDistances() {
+    finderRows.forEach(row => {
+        const distance = rowDistance(row);
+        const output = row.querySelector(".distance-value");
+
+        output.textContent = Number.isFinite(distance)
+            ? distance.toFixed(2) + " km"
+            : "Not available";
+    });
+
+    updateFinderMap();
+    sortFinderRows();
+}
+
+
+referenceLocation.addEventListener("change", updateFinderDistances);
+sortOptions.addEventListener("change", sortFinderRows);
+
+updateFinderDistances();
+
+</script>
+</body>
+</html>
